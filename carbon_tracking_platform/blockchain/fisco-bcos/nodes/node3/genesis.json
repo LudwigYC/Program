@@ -1,0 +1,29 @@
+{
+    "consensus": {
+        "consensus_type": "pbft",
+        "max_trans_num": 1000,
+        "node": {
+            "min_elect_time": 1000,
+            "max_elect_time": 2000
+        },
+        "period": 1000,
+        "leader_period": 1
+    },
+    "tx": {
+        "gas_limit": "0xffffffffffff",
+        "max_block_gas_limit": "0xffffffffffff"
+    },
+    "state": {
+        "type": "storage"
+    },
+    "group": {
+        "chain_id": "chain01",
+        "group_id": "group0",
+        "sm_crypto": false,
+        "enable_compress": false,
+        "vm_type": "evm"
+    },
+    "version": "2.8.0",
+    "timestamp": "0x0",
+    "prevhash": "0x0000000000000000000000000000000000000000000000000000000000000000"
+}

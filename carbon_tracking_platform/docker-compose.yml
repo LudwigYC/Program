@@ -1,0 +1,196 @@
+version: '3.8'
+
+services:
+  # MySQL数据库 - 碳交易数据存储
+  mysql:
+    image: mysql:8.0
+    container_name: carbon-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/migrations:/docker-entrypoint-initdb.d
+    networks:
+      - carbon-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+      start_period: 30s
+
+  # Redis缓存 - 会话和缓存存储
+  redis:
+    image: redis:7-alpine
+    container_name: carbon-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - carbon-network
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      timeout: 10s
+      retries: 5
+
+  # FISCO BCOS区块链节点 - 4节点联盟链
+  fisco-bcos-node0:
+    build:
+      context: ./blockchain
+      dockerfile: Dockerfile.fisco
+    container_name: carbon-blockchain-node0
+    ports:
+      - "8545:8545"
+      - "30300:30300"
+    volumes:
+      - ./blockchain/fisco-bcos/nodes/node0:/fisco-bcos/nodes/127.0.0.1/node0
+      - ./blockchain/contracts:/contracts
+    networks:
+      - carbon-network
+    environment:
+      - NODE_ID=0
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8545"]
+      timeout: 20s
+      retries: 10
+      start_period: 40s
+
+  fisco-bcos-node1:
+    build:
+      context: ./blockchain
+      dockerfile: Dockerfile.fisco
+    container_name: carbon-blockchain-node1
+    ports:
+      - "8546:8546"
+      - "30301:30301"
+    volumes:
+      - ./blockchain/fisco-bcos/nodes/node1:/fisco-bcos/nodes/127.0.0.1/node1
+    networks:
+      - carbon-network
+    environment:
+      - NODE_ID=1
+    depends_on:
+      - fisco-bcos-node0
+
+  fisco-bcos-node2:
+    build:
+      context: ./blockchain
+      dockerfile: Dockerfile.fisco
+    container_name: carbon-blockchain-node2
+    ports:
+      - "8547:8547"
+      - "30302:30302"
+    volumes:
+      - ./blockchain/fisco-bcos/nodes/node2:/fisco-bcos/nodes/127.0.0.1/node2
+    networks:
+      - carbon-network
+    environment:
+      - NODE_ID=2
+    depends_on:
+      - fisco-bcos-node0
+
+  fisco-bcos-node3:
+    build:
+      context: ./blockchain
+      dockerfile: Dockerfile.fisco
+    container_name: carbon-blockchain-node3
+    ports:
+      - "8548:8548"
+      - "30303:30303"
+    volumes:
+      - ./blockchain/fisco-bcos/nodes/node3:/fisco-bcos/nodes/127.0.0.1/node3
+    networks:
+      - carbon-network
+    environment:
+      - NODE_ID=3
+    depends_on:
+      - fisco-bcos-node0
+
+  # 后端API服务 - TypeScript + Express
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    container_name: carbon-backend
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=development
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_NAME=${DB_NAME}
+      - DB_USER=${DB_USER}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - BLOCKCHAIN_HOST=fisco-bcos-node0
+      - BLOCKCHAIN_PORT=8545
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_EXPIRES_IN=7d
+      - CORS_ORIGIN=http://localhost:3000
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    networks:
+      - carbon-network
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      fisco-bcos-node0:
+        condition: service_healthy
+    command: npm run dev
+
+  # 前端开发服务器 - React应用(若网站重构)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    container_name: carbon-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - REACT_APP_API_URL=http://localhost:3001
+      - REACT_APP_BLOCKCHAIN_ENABLED=true
+      - REACT_APP_NODE_ENV=development
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    networks:
+      - carbon-network
+    depends_on:
+      - backend
+    command: npm run dev
+
+  # 监控服务 - 区块链网络监控
+  blockchain-monitor:
+    image: prom/prometheus:latest
+    container_name: carbon-monitor
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+    networks:
+      - carbon-network
+    depends_on:
+      - fisco-bcos-node0
+
+volumes:
+  mysql_data:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  carbon-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16

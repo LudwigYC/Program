@@ -1,0 +1,58 @@
+{
+  "name": "carbon-trade-platform",
+  "version": "1.0.0",
+  "description": "基于区块链的碳足迹追踪与交易平台",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently \"npm run dev:blockchain\" \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:blockchain": "cd blockchain && npm run dev",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "build": "npm run build:backend && npm run build:frontend",
+    "build:backend": "cd backend && npm run build",
+    "build:frontend": "cd frontend && npm run build",
+    "start": "concurrently \"npm run start:backend\" \"npm run start:frontend\"",
+    "start:backend": "cd backend && npm start",
+    "start:frontend": "cd frontend && npm start",
+    "docker:dev": "docker-compose up -d --build",
+    "docker:stop": "docker-compose down",
+    "docker:logs": "docker-compose logs -f",
+    "init-project": "./scripts/init-project.sh",
+    "setup-db": "./scripts/setup-database.sh",
+    "start-blockchain": "./scripts/start-blockchain.sh",
+    "deploy-contracts": "./scripts/deploy-contracts.sh",
+    "lint": "eslint . --ext js,jsx,ts,tsx --ignore-path .gitignore",
+    "format": "prettier --write \"**/*.{js,jsx,ts,tsx,json,css,md}\"",
+    "test": "npm run test:backend && npm run test:frontend",
+    "test:backend": "cd backend && npm test",
+    "test:frontend": "cd frontend && npm test"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "eslint": "^8.57.0",
+    "prettier": "^3.2.5"
+  },
+  "workspaces": [
+    "blockchain/nodejs-sdk",
+    "backend", 
+    "frontend"
+  ],
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "keywords": [
+    "blockchain",
+    "carbon-trading",
+    "fisco-bcos",
+    "react",
+    "typescript",
+    "carbon-footprint"
+  ],
+  "author": "Carbon Trade Platform Team",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": ""
+  }
+}

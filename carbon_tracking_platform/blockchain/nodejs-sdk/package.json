@@ -1,0 +1,32 @@
+{
+  "name": "carbon-trade-blockchain-sdk",
+  "version": "1.0.0",
+  "description": "碳交易平台区块链Node.js SDK",
+  "main": "src/index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node test/test.js",
+    "lint": "eslint src/",
+    "build": "echo 'SDK无需构建'"
+  },
+  "dependencies": {
+    "web3": "^4.2.0",
+    "axios": "^1.6.0",
+    "dotenv": "^16.3.0",
+    "winston": "^3.11.0"
+  },
+  "devDependencies": {
+    "eslint": "^8.56.0"
+  },
+  "keywords": [
+    "blockchain",
+    "fisco-bcos",
+    "carbon-trading",
+    "web3",
+    "sdk"
+  ],
+  "author": "Carbon Trade Platform Team",
+  "license": "MIT"
+}
